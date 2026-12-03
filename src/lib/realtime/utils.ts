@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { getDb } from "@/db";
-import { domains, mailboxAccess, mailboxes } from "@/db/schema";
+import { mailboxAccess, mailboxes } from "@/db/schema";
 import { isTeamMailboxSharingEnabled } from "@/lib/mailboxes/access-utils";
 import type { NewMessageNotification, AgentDraftNotification } from "./types";
 import { sendPushNotifications } from "@/lib/push/server";
@@ -27,13 +27,12 @@ export async function getMailboxNotificationUserIds(
 	ownerUserId: string,
 ): Promise<string[]> {
 	const db = getDb(env);
-	const mailboxRows = await db
-		.select({ domainOwnerUserId: domains.userId, type: mailboxes.type })
+	const [mailbox] = await db
+		.select({ type: mailboxes.type })
 		.from(mailboxes)
-		.innerJoin(domains, eq(mailboxes.domainId, domains.id))
 		.where(eq(mailboxes.id, mailboxId))
 		.limit(1);
-	const sharedUserIds = mailboxRows[0]?.type === "shared" && await isTeamMailboxSharingEnabled(db)
+	const sharedUserIds = mailbox?.type === "shared" && await isTeamMailboxSharingEnabled(db)
 		? (await db
 			.select({ userId: mailboxAccess.userId })
 			.from(mailboxAccess)
@@ -41,13 +40,12 @@ export async function getMailboxNotificationUserIds(
 			.map((access) => access.userId)
 		: [];
 
-	return [
-		...new Set([
-			ownerUserId,
-			mailboxRows[0]?.domainOwnerUserId,
-			...sharedUserIds,
-		].filter((userId): userId is string => !!userId)),
-	];
+	// Only the people who can open the message: the owning account, plus anyone
+	// the shared inbox was granted to. The domain owner used to be in this list,
+	// which rang another account's bell on every delivery — sender and subject
+	// included — and the link it offered led straight to a 404, because owning
+	// the domain grants no message access (`lib/mailboxes/access.ts`).
+	return [...new Set([ownerUserId, ...sharedUserIds].filter((userId): userId is string => !!userId))];
 }
 
 export async function notifyUsersOfNewMessage(
