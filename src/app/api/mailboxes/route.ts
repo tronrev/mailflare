@@ -26,6 +26,10 @@ export async function GET(request: Request) {
 			senderAddresses: await getMailboxDomainAddresses(db, mailbox),
 		}))),
 		canCreateShared: user.role === "admin" && entitlements.canShareMailboxes,
+		// Creating a mailbox needs either the "manage mailboxes" permission or a
+		// domain of your own; the former is the only one that lands here, and
+		// without it the settings page would show a button that always 404s.
+		canCreateMailbox: user.canManageMailboxes,
 	});
 }
 

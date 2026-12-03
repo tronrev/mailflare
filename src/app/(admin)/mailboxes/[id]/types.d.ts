@@ -9,6 +9,7 @@ export type MailboxDetail = {
 	type?: "personal" | "shared";
 	permission?: "read_only" | "send_as" | "send_on_behalf" | "full_access" | null;
 	canManageSharing?: boolean;
+	canDelete?: boolean;
 	disabled?: boolean;
 	createdAt: string;
 	hostname: string;

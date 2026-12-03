@@ -141,12 +141,14 @@ export default function MailboxesPage() {
 			<div className="flex items-center justify-between gap-4">
 				<h1 className="text-2xl md:text-3xl font-medium">{t("mailboxes.title")}</h1>
 				<Dialog open={createOpen} onOpenChange={setCreateOpen}>
+					{mailboxes.data?.canCreateMailbox !== false && (
 					<DialogTrigger asChild>
 						<Button className={mobilePrimaryActionClass}>
 							<Plus className="h-4 w-4" />
 							{t("mailboxes.new")}
 						</Button>
 					</DialogTrigger>
+					)}
 					<DialogContent>
 						<DialogHeader>
 							<DialogTitle>{t("mailboxes.createTitle")}</DialogTitle>

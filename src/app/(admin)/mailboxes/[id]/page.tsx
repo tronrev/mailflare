@@ -380,35 +380,37 @@ export default function MailboxSettingsPage() {
           </CardContent>
         </Card>
       )}
-      <Card className="rounded-3xl border-0 bg-white p-6">
-        <CardHeader className="py-0">
-          <CardTitle className="text-red-700">{t("mailbox.dangerZone")}</CardTitle>
-          <CardDescription>
-            {t("mailbox.dangerDescription", { address: address || t("mailbox.thisAddress") })}
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="pt-5">
-          {removeMailbox.isError && (
-            <p className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-              {removeMailbox.error instanceof Error
-                ? removeMailbox.error.message
-                : t("mailbox.deleteFailed")}
-            </p>
-          )}
-          <Button
-            type="button"
-            variant="destructive"
-            disabled={!mailbox.data || removeMailbox.isPending}
-            onClick={async () => {
-              if (!await confirmDestructive(t("mailbox.deleteConfirm", { address }))) return;
-              removeMailbox.mutate();
-            }}
-          >
-            <Trash2 className="h-4 w-4" />
-            {removeMailbox.isPending ? t("mailbox.deleting") : t("mailbox.delete")}
-          </Button>
-        </CardContent>
-      </Card>
+      {mailbox.data?.canDelete && (
+        <Card className="rounded-3xl border-0 bg-white p-6">
+          <CardHeader className="py-0">
+            <CardTitle className="text-red-700">{t("mailbox.dangerZone")}</CardTitle>
+            <CardDescription>
+              {t("mailbox.dangerDescription", { address: address || t("mailbox.thisAddress") })}
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="pt-5">
+            {removeMailbox.isError && (
+              <p className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                {removeMailbox.error instanceof Error
+                  ? removeMailbox.error.message
+                  : t("mailbox.deleteFailed")}
+              </p>
+            )}
+            <Button
+              type="button"
+              variant="destructive"
+              disabled={!mailbox.data || removeMailbox.isPending}
+              onClick={async () => {
+                if (!await confirmDestructive(t("mailbox.deleteConfirm", { address }))) return;
+                removeMailbox.mutate();
+              }}
+            >
+              <Trash2 className="h-4 w-4" />
+              {removeMailbox.isPending ? t("mailbox.deleting") : t("mailbox.delete")}
+            </Button>
+          </CardContent>
+        </Card>
+      )}
 
 {/* 
       <Card className="rounded-3xl border-0 bg-white p-6">

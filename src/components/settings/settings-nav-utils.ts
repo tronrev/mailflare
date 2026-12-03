@@ -60,3 +60,25 @@ export const settingsNavSections: SettingsNavSection[] = [
 export function isActiveSettingsPath(pathname: string, href: string): boolean {
 	return pathname === href || pathname.startsWith(`${href}/`);
 }
+
+/** The only part of a mailbox the navigation cares about. */
+export type MailboxPermissionLevel = "read_only" | "send_as" | "send_on_behalf" | "full_access";
+
+/**
+ * Whether the Mailboxes settings section applies to this account.
+ *
+ * `canManageMailboxes` means "may manage mailboxes that are not my own", and an
+ * account created by an administrator starts with it off. Gating the section on
+ * it alone hid alias management from the people who actually own a mailbox: the
+ * only thing their account menu offered was "Add another account", which signs
+ * in a second account instead of adding a second address.
+ *
+ * Owning a mailbox is enough. A delegated shared inbox needs `full_access` too —
+ * `read_only` / `send_as` must not reach the settings of someone else's inbox.
+ */
+export function canOpenMailboxSettings(
+	canManageMailboxes: boolean,
+	mailboxes: readonly { permission?: MailboxPermissionLevel }[],
+): boolean {
+	return canManageMailboxes || mailboxes.some((mailbox) => mailbox.permission === "full_access");
+}

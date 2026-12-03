@@ -3,7 +3,7 @@ import { alertDialog, confirmDestructive } from "@/components/ui/confirm-dialog"
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Check, ChevronDown, LogOut, Settings, ShieldCheck, UserPlus, UserRound, UsersRound } from "@/components/icons";
+import { AtSign, Check, ChevronDown, LogOut, Settings, ShieldCheck, UserPlus, UserRound, UsersRound } from "@/components/icons";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useDismissible } from "@/components/use-dismissible";
 import { AppsMenu } from "@/components/apps-menu";
@@ -250,6 +250,9 @@ export function MailboxSelector({ initialUser }: MailboxSelectorProps = {}) {
 		: avatarUrl;
 	const identityPending = isLoading && !selectedMailbox;
 	const otherMailboxes = mailboxes.filter((mailbox) => mailbox.id !== selectedMailbox?.id);
+	// "Add alias" edits this mailbox, so it needs full access: a shared inbox
+	// owned by someone else may be read-only for us.
+	const canEditSelectedMailbox = !selectedMailbox?.permission || selectedMailbox.permission === "full_access";
 	const adminActive = isAdminPath(pathname);
 
 	async function logout() {
@@ -353,6 +356,18 @@ export function MailboxSelector({ initialUser }: MailboxSelectorProps = {}) {
 							</div>
 							<Check className="h-5 w-5 shrink-0 text-blue-600" />
 						</Link>
+						{selectedMailbox && canEditSelectedMailbox && (
+							<div className="mt-1 border-t border-neutral-100 pt-1">
+								<Link
+									href={`/settings/mailboxes/${selectedMailbox.id}`}
+									onClick={() => setOpen(false)}
+									className="flex items-center gap-3 rounded-2xl px-3 py-3 text-sm font-medium text-neutral-800 transition-colors hover:bg-blue-50 active:bg-blue-50"
+								>
+									<AtSign size={18} className="text-neutral-600" />
+									{t("mailbox.addAlias")}
+								</Link>
+							</div>
+						)}
 						{otherMailboxes.length > 0 && (
 							<div className="mt-3 border-t border-neutral-100 pt-2">
 								<button
