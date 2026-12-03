@@ -3,23 +3,32 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useLanguage } from "@/components/language-provider";
+import { useSelectedMailbox } from "@/components/mailbox-provider";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { cn } from "@/lib/utils";
 import { SectionNavSheet } from "../section-nav-sheet";
-import { isActiveSettingsPath, settingsNavSections } from "./settings-nav-utils";
+import { canOpenMailboxSettings, isActiveSettingsPath, settingsNavSections } from "./settings-nav-utils";
 
 export function SettingsNav() {
 	const { t } = useLanguage();
 	const pathname = usePathname();
 	const user = useCurrentUser();
+	const { mailboxes, isLoading: mailboxesLoading } = useSelectedMailbox();
 	const canManageMailboxes = user?.canManageMailboxes === true;
+	// Owning a mailbox is enough to configure it (aliases, display name); the
+	// "manage mailboxes" permission is only needed for other people's. Unknown
+	// session or a mailbox list still loading keeps the link visible, for the
+	// same reason as `isAdmin` below: no nav that rearranges itself mid-load.
+	const canOpenMailboxes = user === null || mailboxesLoading
+		? true
+		: canOpenMailboxSettings(canManageMailboxes, mailboxes);
 	// Unknown role (null) keeps everything visible: a nav that rearranges itself
 	// while the session loads is worse than one link that redirects.
 	const isAdmin = user?.role === "admin";
 	const sections = settingsNavSections.map((section) => ({
 		...section,
 		items: section.items.filter(
-			(item) => (!item.requiresMailboxAccess || canManageMailboxes) && !(item.adminHidden && isAdmin),
+			(item) => (!item.requiresMailboxAccess || canOpenMailboxes) && !(item.adminHidden && isAdmin),
 		),
 	}));
 	const currentItem = sections.flatMap((section) => section.items).find((item) => isActiveSettingsPath(pathname, item.href));

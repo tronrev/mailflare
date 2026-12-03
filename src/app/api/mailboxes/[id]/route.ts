@@ -36,6 +36,10 @@ export async function GET(request: Request, { params }: MailboxRouteParams) {
 			hasAvatar: identity ? !!ownerAvatarKey : !!avatarKey,
 			permission: access.permission,
 			canManageSharing: user.role === "admin" && mailbox.type === "shared" && mailbox.userId === user.id,
+			// Same rule as DELETE below: your own mailbox, plus the "manage
+			// mailboxes" permission. The settings page hides the danger zone when
+			// this is false instead of offering a button that answers 403.
+			canDelete: mailbox.userId === user.id && user.canManageMailboxes,
 			isPrimary: isPrimaryMailbox(mailbox, ownerEmail),
 		},
 	});
