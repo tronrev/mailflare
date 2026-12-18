@@ -116,14 +116,30 @@ export function looksLikeOtp(subject: string | null | undefined, text: string | 
 }
 
 /**
+ * The plain text a triage decision is read from: the text/plain part when the
+ * mail has one, otherwise its HTML read as text. Plenty of transactional mail
+ * (passcode mail from OTAs especially) ships HTML only, and judging it on an
+ * empty string is how a passcode ends up filed as an update.
+ */
+export function triageBodyText(text: string | null | undefined, html?: string | null): string {
+	const plain = (text ?? "").trim();
+	return plain || htmlToText(html);
+}
+
+/**
  * Reads the code out of the message.
  *
  * Subject beats body, six digits beat four, and a candidate that sits next to
  * the word "code" beats one that does not — the numbers in a footer (unsubscribe
  * id, order number, price) are exactly what this has to avoid.
  */
-export function extractOtpCode(input: { subject?: string | null; text?: string | null }): string | null {
-	const best = pickOtpCandidate(input.subject ?? "", 3) ?? pickOtpCandidate((input.text ?? "").slice(0, 4000), 1);
+export function extractOtpCode(input: {
+	subject?: string | null;
+	text?: string | null;
+	html?: string | null;
+}): string | null {
+	const body = triageBodyText(input.text, input.html);
+	const best = pickOtpCandidate(input.subject ?? "", 3) ?? pickOtpCandidate(body.slice(0, 4000), 1);
 	return best;
 }
 

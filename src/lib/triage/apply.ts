@@ -12,6 +12,7 @@ import {
 	parseOtpLifetimeMinutes,
 	parseVerifyLifetimeMinutes,
 	splitSender,
+	triageBodyText,
 	triageFolderFor,
 	triageRetentionUntil,
 	type TriageCategory,
@@ -56,6 +57,10 @@ export async function triageInboundMessage(env: CloudflareEnv, input: TriageInpu
 	if (owner && owner.enabled === false) return;
 
 	const sender = splitSender(input.fromAddr);
+	// Passcode mail often ships HTML only. Reading the verdict and the code from
+	// an empty text part is what files a real code under Updates: the subject
+	// says "verification code", but no code is found so the category is demoted.
+	const bodyText = triageBodyText(input.text, input.html);
 
 	// A sign-up confirmation is defined by its link, not by its wording: the same
 	// wording appears in passcode mail ("verify your account with the code
@@ -73,7 +78,7 @@ export async function triageInboundMessage(env: CloudflareEnv, input: TriageInpu
 
 	let verdict: TriageVerdict = verifyUrl
 		? { category: "verify" as TriageCategory, confidence: null, source: "heuristic" as const, model: null }
-		: looksLikeOtp(input.subject, input.text)
+		: looksLikeOtp(input.subject, bodyText)
 			? { category: "otp" as TriageCategory, confidence: null, source: "heuristic" as const, model: null }
 			: await classifyMessage(env, input);
 
@@ -92,13 +97,13 @@ export async function triageInboundMessage(env: CloudflareEnv, input: TriageInpu
 
 	const isOtp = verdict.category === "otp";
 	const isVerify = verdict.category === "verify";
-	const body = `${input.subject ?? ""}\n${input.text ?? ""}`;
+	const body = `${input.subject ?? ""}\n${bodyText}`;
 
-	const otpCode = isOtp ? extractOtpCode({ subject: input.subject, text: input.text }) : null;
+	const otpCode = isOtp ? extractOtpCode({ subject: input.subject, text: bodyText }) : null;
 	const otpLifetime = isOtp ? parseOtpLifetimeMinutes(body) : null;
 	const otpProvider = isOtp ? guessProvider(sender.address, sender.displayName) : null;
 
-	const verifyCode = isVerify ? extractOtpCode({ subject: input.subject, text: input.text }) : null;
+	const verifyCode = isVerify ? extractOtpCode({ subject: input.subject, text: bodyText }) : null;
 	const verifyLifetime = isVerify ? parseVerifyLifetimeMinutes(body) : null;
 	const verifyProvider = isVerify ? guessProvider(sender.address, sender.displayName) : null;
 

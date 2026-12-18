@@ -33,6 +33,7 @@ const {
 	parseVerifyLifetimeMinutes,
 	registrableDomain,
 	splitSender,
+	triageBodyText,
 	triageFolderFor,
 	triageRetentionUntil,
 } = await import(pathToFileURL(join(outDir, "rules.mjs")).href);
@@ -42,6 +43,24 @@ const MINUTE = 60_000;
 test("a code next to the word for it is the code", () => {
 	assert.equal(extractOtpCode({ subject: "Your verification code", text: "Your verification code is 482913. It expires in 10 minutes." }), "482913");
 	assert.equal(extractOtpCode({ subject: "【GitHub】验证码", text: "您的验证码为 582913，10 分钟内有效。" }), "582913");
+});
+
+test("an HTML-only passcode mail still yields its code", () => {
+	// Trip.com eBooking passcode: a single text/html part, so the text part is null.
+	const html = [
+		"<html><head><style>.a{width:420px}</style></head><body>",
+		'<span style="display:none;visibility:hidden"><img src="http://www.trip.com/forward/openEdm.gif?bizData=eyJldmVudCI6Im9wZW4ifQ%3D%3D"></span>',
+		"<table><tr><td><span>Dear Partner <br><br>Here's your verification code:</span></td></tr>",
+		'<tr><td><span><p style="letter-spacing: 20px">668758</p></span></td></tr>',
+		"<tr><td><span>This code is valid for 10 minutes. Don't share it with anyone.</span></td></tr></table>",
+		"<p>Copyright 2002-2026 Trip.com - All rights reserved</p>",
+		"</body></html>",
+	].join("");
+	assert.equal(triageBodyText(null, html).includes("668758"), true);
+	assert.equal(extractOtpCode({ subject: "Your Trip eBooking verification code", html }), "668758");
+	assert.equal(parseOtpLifetimeMinutes(`Your Trip eBooking verification code\n${triageBodyText(null, html)}`), 10);
+	// The text part still wins when the mail has one.
+	assert.equal(extractOtpCode({ subject: "Code", text: "Your verification code is 482913", html }), "482913");
 });
 
 test("the code in the subject wins over numbers in the body", () => {
